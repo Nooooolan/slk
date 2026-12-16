@@ -53,6 +53,11 @@ internal/bubbles/       self-contained components and the substrate they
                         a time; confirmprompt, linkpicker and channelpicker
                         are the first three
 internal/slack/         Slack Web API + browser-protocol WebSocket client
+internal/agent/         the agent endpoint (slk --agent, or the TUI with
+                        tui_socket): JSON-lines protocol, send policy, socket
+                        server. Stdlib only; reaches Slack through its Backend
+                        interface, implemented in cmd/slk/agent_backend.go.
+                        Spec: wiki/Agent-Mode.md
 internal/matrix/        the Matrix engine (slk --matrix): gomuks' hicli on
                         mautrix-go adapted to the core ports. Build tags
                         goolm,sqlite_fts5; wired by cmd/slk/matrix*.go

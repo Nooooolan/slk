@@ -143,6 +143,12 @@ func main() {
 				os.Exit(1)
 			}
 			return
+		case "--agent":
+			if err := runAgent(os.Args[2:]); err != nil {
+				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+				os.Exit(1)
+			}
+			return
 		case "--demo":
 			// Hidden: recording mode for the README GIFs. Deliberately
 			// not in printHelp. Runs before the config pre-load below,
@@ -212,6 +218,8 @@ Usage:
   slk --remove-workspace  Remove a configured workspace (interactive)
   slk --list-workspaces   List configured workspaces (TeamID, Slug, Name)
   slk --open <permalink>  Open a Slack message link in the running slk
+  slk --agent [flags]     Run without the TUI and serve Slack to another
+                          program as JSON lines (see 'slk --agent --help')
   slk --dump-sections     Dump raw users.channelSections.list JSON (diagnostic)
   slk export [flags]      Export a channel's messages and threads to Markdown
                           (see 'slk export --help')
@@ -1804,6 +1812,14 @@ func run() error {
 		defer ctl.Close()
 	}
 
+	// The agent endpoint, when agent.toml asks the TUI to serve it.
+	agentCtx, agentCancel := context.WithCancel(context.Background())
+	defer agentCancel()
+	agentHub, agentCloser := startTUIAgent(agentCtx, router)
+	if agentCloser != nil {
+		defer agentCloser.Close()
+	}
+
 	// A palette generator may rewrite a custom theme file. Read the files
 	// here, off the UI goroutine, and register them there: the theme
 	// registry is UI state.
@@ -1917,6 +1933,7 @@ func run() error {
 			gridEnt := wctx.Client.EnterpriseID()
 			handler := &rtmEventHandler{
 				program:     p,
+				agentHub:    agentHub,
 				userNames:   wctx.UserNames,
 				tsFormat:    tsFormat,
 				db:          db,

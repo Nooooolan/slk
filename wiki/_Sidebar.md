@@ -11,6 +11,7 @@
 - [[Features]]
 - [[Keybindings]]
 - [[Commands]]
+- [[Agent Mode|Agent-Mode]]
 - [[Terminal Compatibility|Terminal-Compatibility]]
 - [[Clipboard and OSC 52|Clipboard-and-OSC-52]]
 

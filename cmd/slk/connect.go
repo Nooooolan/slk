@@ -525,6 +525,7 @@ func connectWorkspace(ctx context.Context, token slackclient.Token, db *cache.DB
 }
 
 func (h *rtmEventHandler) OnConnect() {
+	h.agentConnection(true)
 	// connected doubles as "has this handler ever connected". It is
 	// never cleared on disconnect, deliberately: what the catch-up
 	// below needs to know is whether bootstrap.Run has already covered
@@ -681,6 +682,7 @@ func (h *rtmEventHandler) askForDrafts() {
 }
 
 func (h *rtmEventHandler) OnDisconnect() {
+	h.agentConnection(false)
 	h.program.Send(ui.ConnectionStateMsg{State: int(statusbar.StateDisconnected)})
 }
 

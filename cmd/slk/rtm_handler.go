@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gammons/slk/internal/agent"
 	"github.com/gammons/slk/internal/cache"
 	"github.com/gammons/slk/internal/config"
 	"github.com/gammons/slk/internal/core"
@@ -33,6 +34,11 @@ type rtmEventHandler struct {
 	connected        bool
 	sectionRefreshAt time.Time
 	isActive         func() bool
+
+	// agentHub receives a copy of message, deletion, reaction and
+	// connection events for the agent endpoint (agent_tui.go). Nil when
+	// the endpoint is off.
+	agentHub *agent.Hub
 
 	// Notifications
 	notifier        *notify.Notifier
@@ -213,6 +219,7 @@ func (h *rtmEventHandler) OnMessage(channelID, userID, ts, text, threadTS, subty
 	// Bot messages (bot_message) carry no user, only a bot_id + username.
 	// Key the row on core.BotAuthorID and resolve its avatar/name via bots.info,
 	// mirroring the fetch path's messageAuthor (cmd/slk/users.go).
+	h.agentMessage(channelID, userID, ts, text, threadTS, subtype, changed, edited, files, botID, username)
 	authorID := h.messageAuthor(userID, botID, username)
 	if h.wsCtx != nil {
 		h.wsCtx.Subteams.Request(subteamIDsInMessage(text, blocks, attachments))
@@ -691,6 +698,7 @@ func (h *rtmEventHandler) OnViewUpdated(viewID string, v *slackclient.View) {
 }
 
 func (h *rtmEventHandler) OnMessageDeleted(channelID, ts string) {
+	h.agentMessageDeleted(channelID, ts)
 	if err := h.db.DeleteMessage(channelID, ts); err != nil {
 		log.Printf("Warning: failed to soft-delete cached message %s/%s: %v", channelID, ts, err)
 	}
@@ -702,6 +710,7 @@ func (h *rtmEventHandler) OnMessageDeleted(channelID, ts string) {
 }
 
 func (h *rtmEventHandler) OnReactionAdded(channelID, ts, userID, emojiName string) {
+	h.agentReaction(true, channelID, ts, userID, emojiName)
 	// Update cache regardless of active state. The append is
 	// idempotent: on a grid, an inactive sibling's copy of the frame
 	// can run this handler before the active socket's copy (never
@@ -745,6 +754,7 @@ func (h *rtmEventHandler) OnReactionAdded(channelID, ts, userID, emojiName strin
 }
 
 func (h *rtmEventHandler) OnReactionRemoved(channelID, ts, userID, emojiName string) {
+	h.agentReaction(false, channelID, ts, userID, emojiName)
 	// Update cache regardless of active state
 	rows, err := h.db.GetReactions(ts, channelID)
 	if err == nil {
