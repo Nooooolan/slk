@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -468,7 +469,15 @@ func TestUnknownChannelFallsBackToIDPrefix(t *testing.T) {
 func TestSocketOneShotCommandGetsItsAnswer(t *testing.T) {
 	b := newFake()
 	h := startHub(t, Config{}, b)
-	path := filepath.Join(t.TempDir(), "agent.sock")
+	// Not t.TempDir(): with this test's name in it the path passes the
+	// ~104-byte sun_path limit on macOS and bind fails. The control
+	// socket's tests avoid it the same way (shortSocketPath, cmd/slk).
+	dir, err := os.MkdirTemp("", "slkagent")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	path := filepath.Join(dir, "agent.sock")
 	ln, err := ListenUnix(path)
 	if err != nil {
 		t.Fatalf("listen: %v", err)
