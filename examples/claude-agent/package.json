@@ -1,0 +1,22 @@
+{
+  "name": "slk-claude-agent",
+  "private": true,
+  "type": "module",
+  "description": "Example agent for slk's agent mode: drafts or sends Slack replies with Claude",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4",
+    "typescript": "^5"
+  }
+}
